@@ -1,0 +1,21 @@
+{
+  "name": "containerflow-backend",
+  "version": "1.0.0",
+  "description": "Node.js + Express REST API for the Smart Container Transportation Management System",
+  "main": "src/server.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node --env-file=.env src/server.js",
+    "dev": "node --env-file=.env --watch src/server.js",
+    "db:init": "node --env-file=.env src/db/init.js",
+    "db:seed": "node --env-file=.env src/db/seed.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.2",
+    "pg": "^8.16.3"
+  }
+}
