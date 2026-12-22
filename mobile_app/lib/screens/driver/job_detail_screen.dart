@@ -8,6 +8,7 @@ import 'package:latlong2/latlong.dart';
 import '../../services/api.dart';
 import '../../theme.dart';
 import '../../widgets/job_widgets.dart';
+import '../../widgets/rating_widgets.dart';
 import 'report_issue_screen.dart';
 
 const _activeStatuses = ['accepted', 'on_the_way', 'picked_up', 'delayed'];
@@ -121,10 +122,18 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text(title),
-        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-          FieldLabel(label),
-          TextField(controller: controller, autofocus: true, decoration: InputDecoration(hintText: hint)),
-        ]),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            FieldLabel(label),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              decoration: InputDecoration(hintText: hint),
+            ),
+          ],
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
           FilledButton(
@@ -157,7 +166,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
 
   Future<void> _report(Map<String, dynamic> job) async {
     final sent = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => ReportIssueScreen(job: job, position: _myPosition)),
+      MaterialPageRoute(
+        builder: (_) => ReportIssueScreen(job: job, position: _myPosition),
+      ),
     );
     if (sent == true) {
       if (mounted) showMessage(context, 'Report sent. Your manager has been alerted.');
@@ -177,11 +188,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               ? const CircularProgressIndicator()
               : Padding(
                   padding: const EdgeInsets.all(24),
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    Text(_error!, textAlign: TextAlign.center),
-                    const SizedBox(height: 16),
-                    FilledButton(onPressed: _load, child: const Text('Try again')),
-                  ]),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(_error!, textAlign: TextAlign.center),
+                      const SizedBox(height: 16),
+                      FilledButton(onPressed: _load, child: const Text('Try again')),
+                    ],
+                  ),
                 ),
         ),
       );
@@ -202,14 +216,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               ),
               child: RefreshIndicator(
                 onRefresh: _load,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 16),
-                  children: _details(job),
-                ),
+                child: ListView(padding: const EdgeInsets.fromLTRB(20, 22, 20, 16), children: _details(job)),
               ),
             ),
           ),
-          SafeArea(top: false, child: Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), child: _actions(job))),
+          SafeArea(
+            top: false,
+            child: Padding(padding: const EdgeInsets.fromLTRB(20, 0, 20, 12), child: _actions(job)),
+          ),
         ],
       ),
     );
@@ -228,11 +242,14 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         ? Container(
             color: const Color(0xFFE6ECF2),
             alignment: Alignment.center,
-            child: const Column(mainAxisSize: MainAxisSize.min, children: [
-              Icon(Icons.map_outlined, size: 40, color: AppColors.muted),
-              SizedBox(height: 6),
-              Text('No map points for this job', style: TextStyle(color: AppColors.muted)),
-            ]),
+            child: const Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.map_outlined, size: 40, color: AppColors.muted),
+                SizedBox(height: 6),
+                Text('No map points for this job', style: TextStyle(color: AppColors.muted)),
+              ],
+            ),
           )
         : FlutterMap(
             options: MapOptions(
@@ -248,46 +265,50 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                 userAgentPackageName: 'lk.containerflow.containerflow_mobile',
               ),
               if (pickup != null && drop != null)
-                PolylineLayer(polylines: [
-                  Polyline(points: [pickup, drop], strokeWidth: 5, color: AppColors.blue.withValues(alpha: 0.8)),
-                ]),
-              MarkerLayer(markers: [
-                if (pickup != null)
-                  Marker(
-                    point: pickup,
-                    width: 22,
-                    height: 22,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.blue, width: 4),
+                PolylineLayer(
+                  polylines: [
+                    Polyline(points: [pickup, drop], strokeWidth: 5, color: AppColors.blue.withValues(alpha: 0.8)),
+                  ],
+                ),
+              MarkerLayer(
+                markers: [
+                  if (pickup != null)
+                    Marker(
+                      point: pickup,
+                      width: 22,
+                      height: 22,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: AppColors.blue, width: 4),
+                        ),
                       ),
                     ),
-                  ),
-                if (drop != null)
-                  Marker(
-                    point: drop,
-                    width: 36,
-                    height: 36,
-                    alignment: Alignment.topCenter,
-                    child: const Icon(Icons.location_on, color: AppColors.green, size: 36),
-                  ),
-                if (truck != null)
-                  Marker(
-                    point: truck,
-                    width: 36,
-                    height: 36,
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.blue,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 3),
-                      ),
-                      child: const Icon(Icons.local_shipping, color: Colors.white, size: 16),
+                  if (drop != null)
+                    Marker(
+                      point: drop,
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.topCenter,
+                      child: const Icon(Icons.location_on, color: AppColors.green, size: 36),
                     ),
-                  ),
-              ]),
+                  if (truck != null)
+                    Marker(
+                      point: truck,
+                      width: 36,
+                      height: 36,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.blue,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 3),
+                        ),
+                        child: const Icon(Icons.local_shipping, color: Colors.white, size: 16),
+                      ),
+                    ),
+                ],
+              ),
             ],
           );
 
@@ -334,23 +355,28 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                 borderRadius: BorderRadius.circular(10),
                 boxShadow: const [BoxShadow(color: Color(0x1F0F172A), blurRadius: 8)],
               ),
-              child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: BoxDecoration(
-                    color: _sharing ? AppColors.green : AppColors.muted,
-                    shape: BoxShape.circle,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 8,
+                    height: 8,
+                    decoration: BoxDecoration(
+                      color: _sharing ? AppColors.green : AppColors.muted,
+                      shape: BoxShape.circle,
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(_sharing ? 'Sharing your location' : 'Location not shared',
+                  const SizedBox(width: 6),
+                  Text(
+                    _sharing ? 'Sharing your location' : 'Location not shared',
                     style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                       color: _sharing ? const Color(0xFF0E6B4C) : AppColors.muted,
-                    )),
-              ]),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
       ],
@@ -358,41 +384,50 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   }
 
   Widget _floatingButton({required Widget child}) => Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          boxShadow: const [BoxShadow(color: Color(0x260F172A), blurRadius: 8)],
-        ),
-        child: child,
-      );
+    width: 44,
+    height: 44,
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(12),
+      boxShadow: const [BoxShadow(color: Color(0x260F172A), blurRadius: 8)],
+    ),
+    child: child,
+  );
 
   List<Widget> _details(Map<String, dynamic> job) {
-    final company = [job['company_name'], if (job['load_weight_kg'] != null) '${job['load_weight_kg']} kg']
-        .whereType<String>()
-        .join(' · ');
+    final company = [
+      job['company_name'],
+      if (job['load_weight_kg'] != null) '${job['load_weight_kg']} kg',
+    ].whereType<String>().join(' · ');
 
     Widget info(String label, String? value) => Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-            const SizedBox(height: 2),
-            Text(value ?? '—', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-          ]),
-        );
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(color: AppColors.background, borderRadius: BorderRadius.circular(12)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+          const SizedBox(height: 2),
+          Text(value ?? '—', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
 
     return [
-      Row(children: [
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(job['job_code'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-            Text(company, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
-          ]),
-        ),
-        StatusBadge(job['status']),
-      ]),
+      Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(job['job_code'], style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+                Text(company, style: const TextStyle(fontSize: 13, color: AppColors.muted)),
+              ],
+            ),
+          ),
+          StatusBadge(job['status']),
+        ],
+      ),
       const SizedBox(height: 16),
       RouteView(job: job),
       const SizedBox(height: 16),
@@ -423,10 +458,40 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       ],
       if (job['seal_number'] != null || job['receiver_name'] != null) ...[
         const SizedBox(height: 12),
-        Wrap(spacing: 8, runSpacing: 8, children: [
-          if (job['seal_number'] != null) InfoChip('Seal ${job['seal_number']}'),
-          if (job['receiver_name'] != null) InfoChip('Received by ${job['receiver_name']}'),
-        ]),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            if (job['seal_number'] != null) InfoChip('Seal ${job['seal_number']}'),
+            if (job['receiver_name'] != null) InfoChip('Received by ${job['receiver_name']}'),
+          ],
+        ),
+      ],
+      if (job['rating'] != null) ...[
+        const SizedBox(height: 12),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(color: AppColors.amberSoft, borderRadius: BorderRadius.circular(12)),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  StarRow(score: job['rating']['score'] as int, size: 18),
+                  const SizedBox(width: 6),
+                  Text(
+                    '${ratingWords[job['rating']['score'] as int]} · from ${job['manager_name']}',
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+              if (job['rating']['comment'] != null) ...[
+                const SizedBox(height: 4),
+                Text(job['rating']['comment'], style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+              ],
+            ],
+          ),
+        ),
       ],
       const SizedBox(height: 18),
       _progress(job),
@@ -448,22 +513,27 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         for (var i = 0; i < names.length; i++) ...[
           if (i > 0) const SizedBox(width: 6),
           Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(
-                height: 5,
-                decoration: BoxDecoration(
-                  color: i <= step ? AppColors.blue : AppColors.borderLight,
-                  borderRadius: BorderRadius.circular(3),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  height: 5,
+                  decoration: BoxDecoration(
+                    color: i <= step ? AppColors.blue : AppColors.borderLight,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(names[i],
+                const SizedBox(height: 6),
+                Text(
+                  names[i],
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                     color: i <= step ? AppColors.text : AppColors.muted,
-                  )),
-            ]),
+                  ),
+                ),
+              ],
+            ),
           ),
         ],
       ],
@@ -473,29 +543,34 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
   Widget _actions(Map<String, dynamic> job) {
     final status = job['status'];
     final loader = const SizedBox(
-        width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white));
+      width: 22,
+      height: 22,
+      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+    );
 
     if (status == 'assigned') {
-      return Row(children: [
-        Expanded(
-          child: OutlinedButton(
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.text,
-              side: const BorderSide(color: AppColors.border, width: 1.5),
+      return Row(
+        children: [
+          Expanded(
+            child: OutlinedButton(
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.text,
+                side: const BorderSide(color: AppColors.border, width: 1.5),
+              ),
+              onPressed: _busy ? null : () => _setStatus('declined'),
+              child: const Text('Decline'),
             ),
-            onPressed: _busy ? null : () => _setStatus('declined'),
-            child: const Text('Decline'),
           ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.green),
-            onPressed: _busy ? null : () => _setStatus('accepted'),
-            child: _busy ? loader : const Text('Accept job'),
+          const SizedBox(width: 10),
+          Expanded(
+            child: FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+              onPressed: _busy ? null : () => _setStatus('accepted'),
+              child: _busy ? loader : const Text('Accept job'),
+            ),
           ),
-        ),
-      ]);
+        ],
+      );
     }
 
     if (status == 'delivered' || status == 'completed') {
@@ -511,8 +586,11 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     }
 
     if (status == 'cancelled') {
-      return const Text('This job was cancelled by the manager.',
-          textAlign: TextAlign.center, style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w600));
+      return const Text(
+        'This job was cancelled by the manager.',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w600),
+      );
     }
 
     final pickedUp = job['picked_up_at'] != null;

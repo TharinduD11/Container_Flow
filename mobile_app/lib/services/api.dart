@@ -36,6 +36,7 @@ class Api {
       res = switch (method) {
         'POST' => await http.post(uri, headers: headers, body: jsonEncode(body ?? {})),
         'PATCH' => await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})),
+        'PUT' => await http.put(uri, headers: headers, body: jsonEncode(body ?? {})),
         _ => await http.get(uri, headers: headers),
       };
     } catch (_) {
@@ -135,6 +136,10 @@ class Api {
   static Future<void> managerJobStatus(int jobId, String status) =>
       _send('PATCH', '/jobs/$jobId/status', {'status': status});
 
+  // Rate the driver of a delivered or completed job (1–5 stars); calling again changes the rating
+  static Future<void> rateDriver(int jobId, int score, String comment) =>
+      _send('PUT', '/jobs/$jobId/rating', {'score': score, 'comment': comment});
+
   // status: open (not resolved yet) or resolved
   static Future<List<Map<String, dynamic>>> incidents(String status) async {
     final data = await _send('GET', '/incidents?status=$status&limit=50');
@@ -146,6 +151,30 @@ class Api {
   // open, in_progress or resolved
   static Future<void> setIncidentStatus(int incidentId, String status) =>
       _send('PATCH', '/incidents/$incidentId/status', {'status': status});
+
+  // ---------- Documents ----------
+  // The driver's own documents (or the manager's company documents) and the list the app asks for
+  static Future<Map<String, dynamic>> myDocuments() => _send('GET', '/documents/mine');
+
+  // Uploads a PDF, JPG or PNG (max 5 MB). expiryDate as YYYY-MM-DD for licences and passes.
+  static Future<void> uploadDocument(String type, String filePath, String fileName, {String? expiryDate}) async {
+    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/documents'))
+      ..fields['type'] = type
+      ..files.add(await http.MultipartFile.fromPath('file', filePath, filename: fileName));
+    if (expiryDate != null) request.fields['expiry_date'] = expiryDate;
+    if (_token != null) request.headers['Authorization'] = 'Bearer $_token';
+
+    late http.Response res;
+    try {
+      res = await http.Response.fromStream(await request.send());
+    } catch (_) {
+      throw ApiException('Cannot reach the server. Is the backend running?');
+    }
+    if (res.statusCode >= 400) {
+      final data = res.body.isEmpty ? <String, dynamic>{} : jsonDecode(res.body) as Map<String, dynamic>;
+      throw ApiException(data['error'] ?? 'Upload failed (${res.statusCode})');
+    }
+  }
 
   // ---------- Notifications ----------
   static Future<Map<String, dynamic>> notifications() => _send('GET', '/notifications');

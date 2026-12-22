@@ -77,7 +77,7 @@ ContainerFlow/
 | Companies | `GET /companies`, `GET /companies/:id`, `PATCH /companies/:id/status` | admin (list: all) |
 | Drivers | `GET /drivers`, `GET /drivers/:id`, `PATCH /drivers/:id/verification`, `PATCH /drivers/me/availability` | admin, manager, driver |
 | Users | `GET /users`, `POST /users` (admins), `PATCH /users/:id/active` | admin |
-| Jobs | `GET /jobs`, `GET /jobs/live` (manager), `GET /jobs/:id`, `GET /jobs/:id/recommendations` (manager, ranked drivers), `POST /jobs/:id/location` (driver), `POST /jobs`, `PATCH /jobs/:id/assign`, `PATCH /jobs/:id/status` | by role |
+| Jobs | `GET /jobs`, `GET /jobs/live` (manager), `GET /jobs/:id`, `GET /jobs/:id/recommendations` (manager, ranked drivers), `POST /jobs/:id/location` (driver), `POST /jobs`, `PATCH /jobs/:id/assign`, `PATCH /jobs/:id/status`, `PUT /jobs/:id/rating` (manager rates the driver) | by role |
 | Notifications | `GET /notifications`, `PATCH /notifications/read` | any |
 | Trucks | `GET /trucks`, `POST /trucks`, `PATCH /trucks/:id` | admin, manager |
 | Documents | `POST /documents` (multipart), `GET /documents/:id/file`, `PATCH /documents/:id/status` | by role |

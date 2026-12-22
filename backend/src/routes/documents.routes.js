@@ -1,5 +1,6 @@
 // /api/documents — upload and view driver / company / pickup documents
 const router = require('express').Router();
+const fs = require('fs');
 const path = require('path');
 const db = require('../config/db');
 const upload = require('../middleware/upload');
@@ -8,8 +9,37 @@ const { ApiError, audit } = require('../utils/helpers');
 
 const DRIVER_TYPES = ['driving_licence', 'port_entry_pass', 'experience_record', 'nic', 'truck_document', 'pickup_document', 'other'];
 const COMPANY_TYPES = ['company_registration', 'tax_document', 'other'];
+const NEEDS_EXPIRY = ['driving_licence', 'port_entry_pass'];
+
+// Documents each role is asked for in the app (required ones block approval)
+const REQUIRED = {
+  driver: [
+    { type: 'driving_licence', required: true, expiry: true },
+    { type: 'nic', required: true, expiry: false },
+    { type: 'port_entry_pass', required: true, expiry: true },
+    { type: 'experience_record', required: false, expiry: false },
+  ],
+  manager: [
+    { type: 'company_registration', required: true, expiry: false },
+    { type: 'tax_document', required: false, expiry: false },
+  ],
+};
+
+const DOC_COLUMNS = `id, type, original_name, expiry_date, status, uploaded_at,
+                     (expiry_date IS NOT NULL AND expiry_date < CURRENT_DATE) AS expired`;
 
 router.use(authenticate);
+
+// GET /api/documents/mine — the driver's own documents, or the manager's company documents,
+// with the list of documents the app asks for
+router.get('/mine', authorize('driver', 'manager'), async (req, res) => {
+  const isDriver = req.user.role === 'driver';
+  const { rows } = await db.query(
+    `SELECT ${DOC_COLUMNS} FROM documents WHERE ${isDriver ? 'driver_id' : 'company_id'} = $1 AND job_id IS NULL
+      ORDER BY uploaded_at DESC`,
+    [isDriver ? req.user.driver_id : req.user.company_id]);
+  res.json({ required: REQUIRED[req.user.role], data: rows });
+});
 
 // POST /api/documents  (multipart: file, type, expiry_date?, job_id?)
 // Drivers upload their own documents; managers upload company documents.
@@ -17,7 +47,16 @@ router.post('/', authorize('driver', 'manager'), upload.single('file'), async (r
   if (!req.file) throw new ApiError(400, 'file is required');
   const { type, expiry_date, job_id } = req.body;
   const isDriver = req.user.role === 'driver';
-  if (!(isDriver ? DRIVER_TYPES : COMPANY_TYPES).includes(type)) throw new ApiError(400, 'Invalid document type');
+  // A rejected upload is removed from disk again
+  const reject = (message) => {
+    fs.unlink(req.file.path, () => {});
+    throw new ApiError(400, message);
+  };
+  if (!(isDriver ? DRIVER_TYPES : COMPANY_TYPES).includes(type)) reject('Invalid document type');
+  if (NEEDS_EXPIRY.includes(type)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry_date || '')) reject('Expiry date is required for this document');
+    if (new Date(`${expiry_date}T23:59:59`) < new Date()) reject('This document has already expired');
+  }
 
   const { rows } = await db.query(
     `INSERT INTO documents (driver_id, company_id, job_id, type, file_path, original_name, expiry_date)
@@ -27,6 +66,17 @@ router.post('/', authorize('driver', 'manager'), upload.single('file'), async (r
      type, req.file.filename, req.file.originalname, expiry_date || null]
   );
   await audit(req.user.id, 'Uploaded document', 'document', rows[0].id, type);
+
+  // If the admin asked for more information, a new document sends the account back for review
+  if (!job_id) {
+    if (isDriver) {
+      await db.query(`UPDATE drivers SET verification_status = 'under_review', updated_at = NOW()
+                       WHERE id = $1 AND verification_status = 'info_requested'`, [req.user.driver_id]);
+    } else {
+      await db.query(`UPDATE companies SET status = 'under_review', updated_at = NOW()
+                       WHERE id = $1 AND status = 'info_requested'`, [req.user.company_id]);
+    }
+  }
   res.status(201).json(rows[0]);
 });
 

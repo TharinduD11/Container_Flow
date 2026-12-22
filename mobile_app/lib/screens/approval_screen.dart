@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../services/api.dart';
 import '../theme.dart';
+import 'documents_screen.dart';
 import 'driver/driver_shell.dart';
 import 'manager/manager_shell.dart';
 import 'login_screen.dart';
@@ -16,6 +17,7 @@ class ApprovalScreen extends StatefulWidget {
 
 class _ApprovalScreenState extends State<ApprovalScreen> {
   Map<String, dynamic>? _me;
+  int? _docsNeeded; // required documents not uploaded yet
   String? _error;
   bool _loading = true;
 
@@ -33,14 +35,22 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
       final isManager = me['role'] == 'manager';
       final approved = (isManager ? me['company_status'] : me['verification_status']) == 'approved';
       if (approved && mounted) {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(
-          builder: (_) => isManager ? ManagerShell(me: me) : DriverShell(me: me),
-        ));
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (_) => isManager ? ManagerShell(me: me) : DriverShell(me: me),
+          ),
+        );
         return;
       }
+      final docs = await Api.myDocuments();
+      final uploaded = List<Map<String, dynamic>>.from(docs['data']).map((d) => d['type']).toSet();
+      final needed = List<Map<String, dynamic>>.from(docs['required'])
+          .where((r) => r['required'] == true && !uploaded.contains(r['type']))
+          .length;
       if (mounted) {
         setState(() {
           _me = me;
+          _docsNeeded = needed;
           _error = null;
         });
       }
@@ -67,11 +77,14 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
                     ? const CircularProgressIndicator()
                     : Padding(
                         padding: const EdgeInsets.all(24),
-                        child: Column(mainAxisSize: MainAxisSize.min, children: [
-                          Text(_error ?? '', textAlign: TextAlign.center),
-                          const SizedBox(height: 16),
-                          FilledButton(onPressed: _load, child: const Text('Try again')),
-                        ]),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(_error ?? '', textAlign: TextAlign.center),
+                            const SizedBox(height: 16),
+                            FilledButton(onPressed: _load, child: const Text('Try again')),
+                          ],
+                        ),
                       ),
               )
             : RefreshIndicator(onRefresh: _load, child: _content(_me!)),
@@ -105,24 +118,34 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  Text(look.title,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.text)),
+                  Text(
+                    look.title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.text),
+                  ),
                   const SizedBox(height: 10),
-                  Text(status == 'approved' && isManager ? 'Your company is verified. You can start creating jobs.' : look.text,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(fontSize: 15, height: 1.55, color: AppColors.muted)),
+                  Text(
+                    status == 'approved' && isManager
+                        ? 'Your company is verified. You can start creating jobs.'
+                        : look.text,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 15, height: 1.55, color: AppColors.muted),
+                  ),
                   if (note != null && (status == 'info_requested' || status == 'rejected')) ...[
                     const SizedBox(height: 20),
                     Container(
                       padding: const EdgeInsets.all(14),
                       decoration: BoxDecoration(color: look.soft, borderRadius: BorderRadius.circular(14)),
-                      child: Text('Admin note: $note',
-                          style: TextStyle(fontSize: 14, height: 1.45, color: look.color, fontWeight: FontWeight.w600)),
+                      child: Text(
+                        'Admin note: $note',
+                        style: TextStyle(fontSize: 14, height: 1.45, color: look.color, fontWeight: FontWeight.w600),
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 32),
-                  _Steps(status: status, isManager: isManager),
+                  const SizedBox(height: 24),
+                  _documentsCard(),
+                  const SizedBox(height: 16),
+                  _Steps(status: status, isManager: isManager, docsNeeded: _docsNeeded ?? 0),
                   const Spacer(),
                   const SizedBox(height: 24),
                   OutlinedButton(
@@ -134,12 +157,61 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
                     child: Text(_loading ? 'Checking…' : 'Check status'),
                   ),
                   const SizedBox(height: 8),
-                  TextButton(onPressed: _signOut, child: const Text('Sign out', style: TextStyle(fontSize: 15))),
+                  TextButton(
+                    onPressed: _signOut,
+                    child: const Text('Sign out', style: TextStyle(fontSize: 15)),
+                  ),
                 ],
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+extension on _ApprovalScreenState {
+  Widget _documentsCard() {
+    final needed = _docsNeeded ?? 0;
+    return Material(
+      color: needed > 0 ? AppColors.blue : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: needed > 0 ? AppColors.blue : AppColors.borderLight),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => DocumentsScreen(onChanged: _load))),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              Icon(Icons.upload_file_outlined, color: needed > 0 ? Colors.white : AppColors.blue),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      needed > 0 ? 'Upload your documents' : 'Your documents',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: needed > 0 ? Colors.white : AppColors.text,
+                      ),
+                    ),
+                    Text(
+                      needed > 0 ? '$needed required · needed for approval' : 'All required documents uploaded',
+                      style: TextStyle(fontSize: 13, color: needed > 0 ? Colors.white70 : AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right, color: needed > 0 ? Colors.white : AppColors.muted),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -155,23 +227,49 @@ class _Look {
 }
 
 const _looks = {
-  'pending': _Look(Icons.schedule, AppColors.amber, AppColors.amberSoft, 'Your account is under review',
-      'An admin is checking your details. We will let you know as soon as it is approved.'),
-  'under_review': _Look(Icons.schedule, AppColors.amber, AppColors.amberSoft, 'Your account is under review',
-      'An admin is checking your details now. We will let you know as soon as it is approved.'),
-  'info_requested': _Look(Icons.info_outline, AppColors.amber, AppColors.amberSoft, 'More information needed',
-      'The admin needs something more before approving your account.'),
-  'rejected': _Look(Icons.block, AppColors.red, AppColors.redSoft, 'Application not approved',
-      'Your account was not approved. Contact the admin if you think this is a mistake.'),
-  'approved': _Look(Icons.verified_outlined, AppColors.green, AppColors.greenSoft, 'You are approved',
-      'Your account is verified. You can start accepting jobs.'),
+  'pending': _Look(
+    Icons.schedule,
+    AppColors.amber,
+    AppColors.amberSoft,
+    'Your account is under review',
+    'An admin is checking your details. We will let you know as soon as it is approved.',
+  ),
+  'under_review': _Look(
+    Icons.schedule,
+    AppColors.amber,
+    AppColors.amberSoft,
+    'Your account is under review',
+    'An admin is checking your details now. We will let you know as soon as it is approved.',
+  ),
+  'info_requested': _Look(
+    Icons.info_outline,
+    AppColors.amber,
+    AppColors.amberSoft,
+    'More information needed',
+    'The admin needs something more before approving your account.',
+  ),
+  'rejected': _Look(
+    Icons.block,
+    AppColors.red,
+    AppColors.redSoft,
+    'Application not approved',
+    'Your account was not approved. Contact the admin if you think this is a mistake.',
+  ),
+  'approved': _Look(
+    Icons.verified_outlined,
+    AppColors.green,
+    AppColors.greenSoft,
+    'You are approved',
+    'Your account is verified. You can start accepting jobs.',
+  ),
 };
 
 // Progress list: account created → details sent → admin review → ready to work
 class _Steps extends StatelessWidget {
-  const _Steps({required this.status, required this.isManager});
+  const _Steps({required this.status, required this.isManager, required this.docsNeeded});
   final String status;
   final bool isManager;
+  final int docsNeeded;
 
   @override
   Widget build(BuildContext context) {
@@ -195,9 +293,11 @@ class _Steps extends StatelessWidget {
         children: [
           const _Step(state: _StepState.done, title: 'Account created', text: 'Your details were saved'),
           _Step(
-            state: _StepState.done,
-            title: 'Details sent',
-            text: isManager ? 'Company registration details' : 'Licence and NIC details',
+            state: approved || docsNeeded == 0 ? _StepState.done : _StepState.current,
+            title: 'Documents uploaded',
+            text: approved || docsNeeded == 0
+                ? (isManager ? 'Company registration' : 'Licence, NIC and port pass')
+                : '$docsNeeded still needed',
           ),
           _Step(
             state: approved ? _StepState.done : _StepState.current,
@@ -240,28 +340,28 @@ class _Step extends StatelessWidget {
   Widget build(BuildContext context) {
     final Widget dot = switch (state) {
       _StepState.done => Container(
-          width: 28,
-          height: 28,
-          decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
-          child: const Icon(Icons.check, color: Colors.white, size: 16),
-        ),
+        width: 28,
+        height: 28,
+        decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
+        child: const Icon(Icons.check, color: Colors.white, size: 16),
+      ),
       _StepState.current => Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            color: currentColor.withValues(alpha: 0.1),
-            shape: BoxShape.circle,
-            border: Border.all(color: currentColor, width: 2),
-          ),
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          color: currentColor.withValues(alpha: 0.1),
+          shape: BoxShape.circle,
+          border: Border.all(color: currentColor, width: 2),
         ),
+      ),
       _StepState.todo => Container(
-          width: 28,
-          height: 28,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.border, width: 2),
-          ),
+        width: 28,
+        height: 28,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(color: AppColors.border, width: 2),
         ),
+      ),
     };
 
     return Padding(
@@ -275,19 +375,23 @@ class _Step extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title,
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      color: state == _StepState.todo ? AppColors.muted : AppColors.text,
-                    )),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: state == _StepState.todo ? AppColors.muted : AppColors.text,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(text,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: state == _StepState.current ? FontWeight.w600 : FontWeight.w400,
-                      color: state == _StepState.current ? currentColor : AppColors.muted,
-                    )),
+                Text(
+                  text,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: state == _StepState.current ? FontWeight.w600 : FontWeight.w400,
+                    color: state == _StepState.current ? currentColor : AppColors.muted,
+                  ),
+                ),
               ],
             ),
           ),

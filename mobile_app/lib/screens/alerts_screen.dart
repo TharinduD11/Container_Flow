@@ -54,17 +54,22 @@ class AlertsScreenState extends State<AlertsScreen> {
             const SizedBox(height: 16),
             if (_error != null) Text(_error!, style: const TextStyle(color: AppColors.red)),
             if (items == null && _error == null)
-              const Padding(padding: EdgeInsets.only(top: 80), child: Center(child: CircularProgressIndicator()))
+              const Padding(
+                padding: EdgeInsets.only(top: 80),
+                child: Center(child: CircularProgressIndicator()),
+              )
             else if (items != null && items.isEmpty)
               const Padding(
                 padding: EdgeInsets.only(top: 80),
-                child: Column(children: [
-                  Icon(Icons.notifications_none, size: 40, color: AppColors.muted),
-                  SizedBox(height: 10),
-                  Text('No alerts yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
-                  SizedBox(height: 4),
-                  Text('New jobs and account updates show up here', style: TextStyle(color: AppColors.muted)),
-                ]),
+                child: Column(
+                  children: [
+                    Icon(Icons.notifications_none, size: 40, color: AppColors.muted),
+                    SizedBox(height: 10),
+                    Text('No alerts yet', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+                    SizedBox(height: 4),
+                    Text('New jobs and account updates show up here', style: TextStyle(color: AppColors.muted)),
+                  ],
+                ),
               )
             else if (items != null)
               Container(
@@ -94,39 +99,46 @@ class AlertsScreenState extends State<AlertsScreen> {
       'verification' => (Icons.verified_outlined, AppColors.green, AppColors.greenSoft),
       'emergency' => (Icons.warning_amber_rounded, AppColors.red, AppColors.redSoft),
       'document_expiry' => (Icons.description_outlined, AppColors.amber, AppColors.amberSoft),
+      'rating' => (Icons.star_rounded, const Color(0xFFB45309), AppColors.amberSoft),
       _ => (Icons.notifications_none, AppColors.muted, AppColors.background),
     };
     final unread = n['is_read'] != true;
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(12)),
-          child: Icon(icon, color: color, size: 20),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(n['title'] ?? '', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
-            if (n['body'] != null) ...[
-              const SizedBox(height: 2),
-              Text(n['body'], style: const TextStyle(fontSize: 13, height: 1.35, color: Color(0xFF475569))),
-            ],
-            const SizedBox(height: 4),
-            Text(friendlyTime(n['created_at']), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-          ]),
-        ),
-        if (unread)
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
           Container(
-            margin: const EdgeInsets.only(top: 6, left: 8),
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(color: AppColors.blue, shape: BoxShape.circle),
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(color: soft, borderRadius: BorderRadius.circular(12)),
+            child: Icon(icon, color: color, size: 20),
           ),
-      ]),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(n['title'] ?? '', style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700)),
+                if (n['body'] != null) ...[
+                  const SizedBox(height: 2),
+                  Text(n['body'], style: const TextStyle(fontSize: 13, height: 1.35, color: Color(0xFF475569))),
+                ],
+                const SizedBox(height: 4),
+                Text(friendlyTime(n['created_at']), style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+              ],
+            ),
+          ),
+          if (unread)
+            Container(
+              margin: const EdgeInsets.only(top: 6, left: 8),
+              width: 8,
+              height: 8,
+              decoration: const BoxDecoration(color: AppColors.blue, shape: BoxShape.circle),
+            ),
+        ],
+      ),
     );
   }
 }

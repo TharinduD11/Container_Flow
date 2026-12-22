@@ -94,7 +94,7 @@ router.get('/live', authorize('manager'), async (req, res) => {
 router.get('/:id', async (req, res) => {
   const job = await loadJob(req.params.id, req.user);
   const showLocation = req.user.role !== 'admin';
-  const [events, location, incidents] = await Promise.all([
+  const [events, location, incidents, rating] = await Promise.all([
     db.query(`SELECT e.status, e.note, e.created_at, u.full_name AS by_name
                 FROM job_events e LEFT JOIN users u ON u.id = e.created_by
                WHERE e.job_id = $1 ORDER BY e.created_at`, [job.id]),
@@ -103,8 +103,9 @@ router.get('/:id', async (req, res) => {
                    WHERE job_id = $1 ORDER BY recorded_at DESC LIMIT 1`, [job.id])
       : { rows: [] },
     db.query(`SELECT id, type, description, status, created_at FROM incidents WHERE job_id = $1 ORDER BY created_at DESC`, [job.id]),
+    db.query('SELECT score, comment, created_at FROM ratings WHERE job_id = $1', [job.id]),
   ]);
-  const body = { ...job, events: events.rows, incidents: incidents.rows };
+  const body = { ...job, events: events.rows, incidents: incidents.rows, rating: rating.rows[0] || null };
   if (showLocation) body.last_location = location.rows[0] || null;
   res.json(body);
 });
@@ -115,6 +116,32 @@ router.get('/:id/recommendations', authorize('manager'), async (req, res) => {
   const job = await loadJob(req.params.id, req.user);
   const truckId = Number(req.query.truck_id) || job.truck_id || null;
   res.json(await recommendDrivers(job, req.user, truckId));
+});
+
+// PUT /api/jobs/:id/rating (manager)  body: { score 1–5, comment? }
+// The manager rates the driver after delivery; one rating per job, which can be changed later.
+router.put('/:id/rating', authorize('manager'), async (req, res) => {
+  const job = await loadJob(req.params.id, req.user);
+  if (!['delivered', 'completed'].includes(job.status)) throw new ApiError(400, 'A driver can be rated after the job is delivered');
+  if (!job.driver_id) throw new ApiError(400, 'This job has no driver');
+  const score = Number(req.body?.score);
+  if (!Number.isInteger(score) || score < 1 || score > 5) throw new ApiError(400, 'Rating must be from 1 to 5 stars');
+  const comment = typeof req.body?.comment === 'string' && req.body.comment.trim() ? req.body.comment.trim().slice(0, 500) : null;
+
+  const { rows } = await db.query(
+    `INSERT INTO ratings (job_id, driver_id, manager_id, score, comment) VALUES ($1, $2, $3, $4, $5)
+     ON CONFLICT (job_id) DO UPDATE SET score = $4, comment = $5, manager_id = $3
+     RETURNING score, comment, created_at, (xmax = 0) AS is_new`,
+    [job.id, job.driver_id, req.user.id, score, comment]);
+  const { is_new: isNew, ...rating } = rows[0];
+
+  if (isNew && job.driver_user_id) {
+    await notify(job.driver_user_id, `You were rated ${score} star${score > 1 ? 's' : ''}`,
+      `${job.job_code}${comment ? `: "${comment}"` : ''}`, 'rating');
+  }
+  await audit(req.user.id, isNew ? 'Rated driver' : 'Changed driver rating', 'job', job.id, job.job_code,
+    { driver: job.driver_name, score });
+  res.json(rating);
 });
 
 // POST /api/jobs/:id/location (driver)  body: { latitude, longitude, speed_kmh? }

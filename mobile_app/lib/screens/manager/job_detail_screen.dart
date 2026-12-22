@@ -8,6 +8,7 @@ import '../../services/api.dart';
 import '../../theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/job_widgets.dart';
+import '../../widgets/rating_widgets.dart';
 import 'assign_driver_screen.dart';
 
 // One job as the manager sees it: map with the driver's last position, details,
@@ -82,10 +83,19 @@ class _ManagerJobDetailScreenState extends State<ManagerJobDetailScreen> {
       await Api.managerJobStatus(widget.jobId, status);
       if (mounted) showMessage(context, status == 'completed' ? 'Job marked as completed' : 'Job cancelled');
       await _load();
+      // Straight after completing, ask for the driver's rating if it is not given yet
+      if (status == 'completed' && mounted && _job != null && _job!['rating'] == null) await _rate(_job!);
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _rate(Map<String, dynamic> job) async {
+    final saved = await showRateDriverSheet(context, job);
+    if (saved != true) return;
+    if (mounted) showMessage(context, 'Rating saved');
+    await _load();
   }
 
   @override
@@ -129,6 +139,10 @@ class _ManagerJobDetailScreenState extends State<ManagerJobDetailScreen> {
                         _summary(job),
                         const SizedBox(height: 12),
                         _driverCard(job),
+                        if (job['driver_id'] != null && ['delivered', 'completed'].contains(job['status'])) ...[
+                          const SizedBox(height: 12),
+                          _ratingCard(job),
+                        ],
                         if ((job['incidents'] as List).isNotEmpty) ...[const SizedBox(height: 12), _incidents(job)],
                         const SizedBox(height: 12),
                         _timeline(job),
@@ -297,6 +311,62 @@ class _ManagerJobDetailScreenState extends State<ManagerJobDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _ratingCard(Map<String, dynamic> job) {
+    final rating = job['rating'] as Map<String, dynamic>?;
+    final first = (job['driver_name'] as String? ?? 'driver').split(' ').first;
+    return AppCard(
+      padding: const EdgeInsets.all(14),
+      child: rating == null
+          ? Row(
+              children: [
+                const Icon(Icons.star_outline_rounded, color: Color(0xFFF59E0B), size: 28),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'How did $first do? Your rating helps rank drivers for future jobs.',
+                    style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                  onPressed: () => _rate(job),
+                  child: const Text('Rate'),
+                ),
+              ],
+            )
+          : Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Your rating', style: TextStyle(fontSize: 12, color: AppColors.muted)),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          StarRow(score: rating['score'] as int),
+                          const SizedBox(width: 6),
+                          Text(
+                            ratingWords[rating['score'] as int],
+                            style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+                          ),
+                        ],
+                      ),
+                      if (rating['comment'] != null) ...[
+                        const SizedBox(height: 4),
+                        Text(rating['comment'], style: const TextStyle(fontSize: 13, color: Color(0xFF475569))),
+                      ],
+                    ],
+                  ),
+                ),
+                TextButton(onPressed: () => _rate(job), child: const Text('Edit')),
+              ],
+            ),
     );
   }
 
