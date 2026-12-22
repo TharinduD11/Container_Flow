@@ -107,6 +107,28 @@ router.get('/:id', async (req, res) => {
   res.json(body);
 });
 
+// POST /api/jobs/:id/location (driver)  body: { latitude, longitude, speed_kmh? }
+// The driver app sends its position during an active job; managers see it on the live map.
+router.post('/:id/location', authorize('driver'), async (req, res) => {
+  const job = await loadJob(req.params.id, req.user);
+  if (job.driver_id !== req.user.driver_id) throw new ApiError(403, 'This job is assigned to another driver');
+  if (!['accepted', 'on_the_way', 'picked_up', 'delayed'].includes(job.status)) {
+    throw new ApiError(400, 'Location is only recorded during an active job');
+  }
+  const lat = Number(req.body?.latitude);
+  const lng = Number(req.body?.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+    throw new ApiError(400, 'Valid latitude and longitude are required');
+  }
+  const speed = Number.isFinite(Number(req.body?.speed_kmh)) ? Number(req.body.speed_kmh) : null;
+
+  await db.query('INSERT INTO locations (job_id, driver_id, latitude, longitude, speed_kmh) VALUES ($1, $2, $3, $4, $5)',
+    [job.id, req.user.driver_id, lat, lng, speed]);
+  await db.query('UPDATE drivers SET last_latitude = $1, last_longitude = $2, updated_at = NOW() WHERE id = $3',
+    [lat, lng, req.user.driver_id]);
+  res.status(201).json({ ok: true });
+});
+
 // POST /api/jobs (manager) — create a transport job
 router.post('/', authorize('manager'), async (req, res) => {
   const b = req.body || {};

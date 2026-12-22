@@ -1,0 +1,285 @@
+import 'package:flutter/material.dart';
+
+import '../services/api.dart';
+import '../theme.dart';
+import 'driver/driver_shell.dart';
+import 'login_screen.dart';
+
+// Shows the driver's verification status until an admin approves the account
+class ApprovalScreen extends StatefulWidget {
+  const ApprovalScreen({super.key});
+
+  @override
+  State<ApprovalScreen> createState() => _ApprovalScreenState();
+}
+
+class _ApprovalScreenState extends State<ApprovalScreen> {
+  Map<String, dynamic>? _me;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final me = await Api.me();
+      // Approved drivers go straight to the driver app
+      if (me['verification_status'] == 'approved' && mounted) {
+        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => DriverShell(me: me)));
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _me = me;
+          _error = null;
+        });
+      }
+    } on ApiException catch (e) {
+      if (!await Api.hasSavedLogin()) return _signOut();
+      if (mounted) setState(() => _error = e.message);
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  Future<void> _signOut() async {
+    await Api.logout();
+    if (!mounted) return;
+    Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: _me == null
+            ? Center(
+                child: _loading
+                    ? const CircularProgressIndicator()
+                    : Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          Text(_error ?? '', textAlign: TextAlign.center),
+                          const SizedBox(height: 16),
+                          FilledButton(onPressed: _load, child: const Text('Try again')),
+                        ]),
+                      ),
+              )
+            : RefreshIndicator(onRefresh: _load, child: _content(_me!)),
+      ),
+    );
+  }
+
+  Widget _content(Map<String, dynamic> me) {
+    final status = (me['verification_status'] ?? 'pending') as String;
+    final note = me['verification_note'] as String?;
+    final look = _looks[status] ?? _looks['pending']!;
+
+    return LayoutBuilder(
+      builder: (context, box) => ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(24, 56, 24, 24),
+        children: [
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: box.maxHeight - 80),
+            child: IntrinsicHeight(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 96,
+                      height: 96,
+                      decoration: BoxDecoration(color: look.soft, shape: BoxShape.circle),
+                      child: Icon(look.icon, color: look.color, size: 44),
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(look.title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.text)),
+                  const SizedBox(height: 10),
+                  Text(look.text,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 15, height: 1.55, color: AppColors.muted)),
+                  if (note != null && (status == 'info_requested' || status == 'rejected')) ...[
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(color: look.soft, borderRadius: BorderRadius.circular(14)),
+                      child: Text('Admin note: $note',
+                          style: TextStyle(fontSize: 14, height: 1.45, color: look.color, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                  const SizedBox(height: 32),
+                  _Steps(status: status),
+                  const Spacer(),
+                  const SizedBox(height: 24),
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.text,
+                      side: const BorderSide(color: AppColors.border, width: 1.5),
+                    ),
+                    onPressed: _loading ? null : _load,
+                    child: Text(_loading ? 'Checking…' : 'Check status'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(onPressed: _signOut, child: const Text('Sign out', style: TextStyle(fontSize: 15))),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Look {
+  const _Look(this.icon, this.color, this.soft, this.title, this.text);
+  final IconData icon;
+  final Color color;
+  final Color soft;
+  final String title;
+  final String text;
+}
+
+const _looks = {
+  'pending': _Look(Icons.schedule, AppColors.amber, AppColors.amberSoft, 'Your account is under review',
+      'An admin is checking your details. We will let you know as soon as it is approved.'),
+  'under_review': _Look(Icons.schedule, AppColors.amber, AppColors.amberSoft, 'Your account is under review',
+      'An admin is checking your details now. We will let you know as soon as it is approved.'),
+  'info_requested': _Look(Icons.info_outline, AppColors.amber, AppColors.amberSoft, 'More information needed',
+      'The admin needs something more before approving your account.'),
+  'rejected': _Look(Icons.block, AppColors.red, AppColors.redSoft, 'Application not approved',
+      'Your account was not approved. Contact the admin if you think this is a mistake.'),
+  'approved': _Look(Icons.verified_outlined, AppColors.green, AppColors.greenSoft, 'You are approved',
+      'Your account is verified. You can start accepting jobs.'),
+};
+
+// Progress list: account created → details sent → admin review → ready to work
+class _Steps extends StatelessWidget {
+  const _Steps({required this.status});
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    final approved = status == 'approved';
+    final reviewText = switch (status) {
+      'approved' => 'Done',
+      'rejected' => 'Not approved',
+      'info_requested' => 'Waiting for your reply',
+      'under_review' => 'In progress',
+      _ => 'Waiting in queue',
+    };
+    final reviewColor = status == 'rejected' ? AppColors.red : AppColors.amber;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.borderLight),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        children: [
+          const _Step(state: _StepState.done, title: 'Account created', text: 'Your details were saved'),
+          const _Step(state: _StepState.done, title: 'Details sent', text: 'Licence and NIC details'),
+          _Step(
+            state: approved ? _StepState.done : _StepState.current,
+            title: 'Admin review',
+            text: reviewText,
+            currentColor: reviewColor,
+          ),
+          _Step(
+            state: approved ? _StepState.done : _StepState.todo,
+            title: 'Ready to work',
+            text: approved ? 'You can accept jobs' : 'You can accept jobs after approval',
+            last: true,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+enum _StepState { done, current, todo }
+
+class _Step extends StatelessWidget {
+  const _Step({
+    required this.state,
+    required this.title,
+    required this.text,
+    this.currentColor = AppColors.amber,
+    this.last = false,
+  });
+
+  final _StepState state;
+  final String title;
+  final String text;
+  final Color currentColor;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final Widget dot = switch (state) {
+      _StepState.done => Container(
+          width: 28,
+          height: 28,
+          decoration: const BoxDecoration(color: AppColors.green, shape: BoxShape.circle),
+          child: const Icon(Icons.check, color: Colors.white, size: 16),
+        ),
+      _StepState.current => Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            color: currentColor.withValues(alpha: 0.1),
+            shape: BoxShape.circle,
+            border: Border.all(color: currentColor, width: 2),
+          ),
+        ),
+      _StepState.todo => Container(
+          width: 28,
+          height: 28,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border, width: 2),
+          ),
+        ),
+    };
+
+    return Padding(
+      padding: EdgeInsets.only(bottom: last ? 0 : 18),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          dot,
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: state == _StepState.todo ? AppColors.muted : AppColors.text,
+                    )),
+                const SizedBox(height: 2),
+                Text(text,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: state == _StepState.current ? FontWeight.w600 : FontWeight.w400,
+                      color: state == _StepState.current ? currentColor : AppColors.muted,
+                    )),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

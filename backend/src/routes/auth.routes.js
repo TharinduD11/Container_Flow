@@ -98,7 +98,7 @@ router.get('/me', authenticate, async (req, res) => {
   const { rows } = await db.query(
     `SELECT u.id, u.full_name, u.email, u.phone, u.nic_number, u.role, u.company_id,
             c.name AS company_name, c.status AS company_status,
-            d.id AS driver_id, d.verification_status, d.is_available, d.licence_class, d.experience_years
+            d.id AS driver_id, d.verification_status, d.verification_note, d.is_available, d.licence_class, d.experience_years
        FROM users u
        LEFT JOIN companies c ON c.id = u.company_id
        LEFT JOIN drivers d ON d.user_id = u.id

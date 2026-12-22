@@ -77,11 +77,12 @@ ContainerFlow/
 | Companies | `GET /companies`, `GET /companies/:id`, `PATCH /companies/:id/status` | admin (list: all) |
 | Drivers | `GET /drivers`, `GET /drivers/:id`, `PATCH /drivers/:id/verification`, `PATCH /drivers/me/availability` | admin, manager, driver |
 | Users | `GET /users`, `POST /users` (admins), `PATCH /users/:id/active` | admin |
-| Jobs | `GET /jobs`, `GET /jobs/live` (manager), `GET /jobs/:id`, `POST /jobs`, `PATCH /jobs/:id/assign`, `PATCH /jobs/:id/status` | by role |
+| Jobs | `GET /jobs`, `GET /jobs/live` (manager), `GET /jobs/:id`, `POST /jobs/:id/location` (driver), `POST /jobs`, `PATCH /jobs/:id/assign`, `PATCH /jobs/:id/status` | by role |
+| Notifications | `GET /notifications`, `PATCH /notifications/read` | any |
 | Trucks | `GET /trucks`, `POST /trucks`, `PATCH /trucks/:id` | admin, manager |
 | Documents | `POST /documents` (multipart), `GET /documents/:id/file`, `PATCH /documents/:id/status` | by role |
 | Incidents | `GET /incidents`, `POST /incidents`, `PATCH /incidents/:id/status` | by role |
 | Audit log | `GET /audit-log` | admin |
 
-Still to add with the mobile app: live location updates, ratings, notifications list, push (FCM),
+Still to add with the mobile app: ratings, push (FCM),
 and the driver recommendation endpoint.

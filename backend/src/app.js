@@ -18,6 +18,7 @@ app.use('/api/jobs', require('./routes/jobs.routes'));
 app.use('/api/trucks', require('./routes/trucks.routes'));
 app.use('/api/documents', require('./routes/documents.routes'));
 app.use('/api/incidents', require('./routes/incidents.routes'));
+app.use('/api/notifications', require('./routes/notifications.routes'));
 app.use('/api/audit-log', require('./routes/audit.routes'));
 
 // 404 for unknown API routes
