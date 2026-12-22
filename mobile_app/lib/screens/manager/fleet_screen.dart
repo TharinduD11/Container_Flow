@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/api.dart';
 import '../../theme.dart';
 import '../../widgets/job_widgets.dart';
+import '../../widgets/user_avatar.dart';
 
 // Fleet tab: the drivers the manager can use and the company's trucks.
 // Trucks can be added and their status changed (available / on a trip / maintenance).
@@ -135,7 +136,7 @@ class FleetScreenState extends State<FleetScreen> {
         : _pill('Off duty', AppColors.muted, const Color(0xFFF1F5F9));
     final details = [
       rating > 0 ? '★ ${rating.toStringAsFixed(1)}' : 'No ratings yet',
-      '${d['completed_trips']} trips',
+      '${d['completed_trips']} trip${d['completed_trips'] == 1 ? '' : 's'}',
       'Licence ${d['licence_class'] ?? '—'}',
     ].join(' · ');
 
@@ -143,14 +144,7 @@ class FleetScreenState extends State<FleetScreen> {
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: AppColors.blueSoft,
-            child: Text(
-              name.isEmpty ? '?' : name.substring(0, 1).toUpperCase(),
-              style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w700),
-            ),
-          ),
+          UserAvatar(name: name, userId: d['user_id'], photoVersion: d['photo_updated_at']),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

@@ -214,6 +214,10 @@ CREATE TABLE IF NOT EXISTS recommendation_settings (
   updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- ---------- Columns added after the first release ----------
+ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_path       TEXT;         -- profile photo file in /uploads
+ALTER TABLE users ADD COLUMN IF NOT EXISTS photo_updated_at TIMESTAMPTZ;
+
 -- ---------- Indexes ----------
 CREATE INDEX IF NOT EXISTS idx_users_role            ON users(role);
 CREATE INDEX IF NOT EXISTS idx_drivers_status        ON drivers(verification_status);

@@ -7,7 +7,7 @@ const { ApiError, audit, notify, paging } = require('../utils/helpers');
 router.use(authenticate);
 
 const DRIVER_SELECT = `
-  SELECT d.*, u.full_name, u.email, u.phone, u.nic_number, u.is_active,
+  SELECT d.*, u.full_name, u.email, u.phone, u.nic_number, u.is_active, u.photo_updated_at,
          c.name AS company_name,
          COALESCE(ROUND((SELECT AVG(score) FROM ratings r WHERE r.driver_id = d.id)::numeric, 1), 0)::float AS avg_rating,
          (SELECT COUNT(*) FROM jobs j WHERE j.driver_id = d.id AND j.status IN ('delivered','completed'))::int AS completed_trips,

@@ -10,6 +10,7 @@ router.use(authenticate);
 const JOB_SELECT = `
   SELECT j.*, c.name AS company_name, m.full_name AS manager_name,
          du.full_name AS driver_name, du.phone AS driver_phone, d.user_id AS driver_user_id,
+         du.photo_updated_at AS driver_photo_updated_at,
          t.plate_number AS truck_plate
     FROM jobs j
     JOIN companies c ON c.id = j.company_id

@@ -53,7 +53,7 @@ async function recommendDrivers(job, user, truckId) {
   // Own company drivers + approved independent drivers, with the history each criterion needs
   const { rows } = await db.query(
     `SELECT d.id, d.licence_class, d.experience_years, d.is_available, d.last_latitude, d.last_longitude,
-            u.id AS user_id, u.full_name, u.phone, c.name AS company_name,
+            u.id AS user_id, u.full_name, u.phone, u.photo_updated_at, c.name AS company_name,
             (SELECT COUNT(*) FROM ratings r WHERE r.driver_id = d.id)::int AS rating_count,
             (SELECT COALESCE(SUM(score), 0) FROM ratings r WHERE r.driver_id = d.id)::float AS rating_sum,
             (SELECT COUNT(*) FROM jobs j WHERE j.driver_id = d.id AND j.status IN ('delivered','completed'))::int AS trips,
@@ -141,6 +141,8 @@ async function recommendDrivers(job, user, truckId) {
 
     recommended.push({
       id: d.id,
+      user_id: d.user_id,
+      photo_updated_at: d.photo_updated_at,
       full_name: d.full_name,
       phone: d.phone,
       company_name: d.company_name,

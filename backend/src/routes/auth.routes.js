@@ -2,7 +2,10 @@
 const router = require('express').Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const fs = require('fs');
+const path = require('path');
 const db = require('../config/db');
+const upload = require('../middleware/upload');
 const { authenticate } = require('../middleware/auth');
 const { ApiError, audit } = require('../utils/helpers');
 
@@ -96,9 +99,9 @@ router.post('/login', async (req, res) => {
 // GET /api/auth/me
 router.get('/me', authenticate, async (req, res) => {
   const { rows } = await db.query(
-    `SELECT u.id, u.full_name, u.email, u.phone, u.nic_number, u.role, u.company_id,
+    `SELECT u.id, u.full_name, u.email, u.phone, u.nic_number, u.role, u.company_id, u.photo_updated_at, u.created_at,
             c.name AS company_name, c.status AS company_status, c.rejection_reason AS company_note,
-            d.id AS driver_id, d.verification_status, d.verification_note, d.is_available, d.licence_class, d.experience_years
+            d.id AS driver_id, d.verification_status, d.verification_note, d.is_available, d.licence_number, d.licence_class, d.experience_years
        FROM users u
        LEFT JOIN companies c ON c.id = u.company_id
        LEFT JOIN drivers d ON d.user_id = u.id
@@ -122,6 +125,54 @@ router.patch('/password', authenticate, async (req, res) => {
     [await bcrypt.hash(String(new_password), 10), req.user.id]);
   await audit(req.user.id, 'Changed password', 'user', req.user.id, req.user.full_name);
   res.json({ message: 'Password updated' });
+});
+
+// PATCH /api/auth/me   body: full_name?, phone?  — edit your own name and phone number
+router.patch('/me', authenticate, async (req, res) => {
+  const b = req.body || {};
+  const name = b.full_name === undefined ? null : String(b.full_name).trim();
+  const phone = b.phone === undefined ? null : String(b.phone).trim();
+  if (name !== null && name.length < 2) throw new ApiError(400, 'Enter your full name');
+  if (phone !== null && phone && !/^\+?[0-9 ]{9,15}$/.test(phone)) throw new ApiError(400, 'Enter a valid phone number');
+  await db.query(
+    `UPDATE users SET full_name = COALESCE($1, full_name), phone = CASE WHEN $2::text IS NULL THEN phone ELSE NULLIF($2, '') END,
+            updated_at = NOW() WHERE id = $3`, [name, phone, req.user.id]);
+  await audit(req.user.id, 'Updated profile', 'user', req.user.id, name || req.user.full_name);
+  res.json({ message: 'Profile updated' });
+});
+
+// ---------- Profile photo ----------
+const UPLOADS = path.join(__dirname, '..', '..', 'uploads');
+const removeFile = (file) => file && fs.unlink(path.join(UPLOADS, path.basename(file)), () => {});
+
+// PUT /api/auth/me/photo  (multipart: photo — JPG or PNG, max 5 MB)
+router.put('/me/photo', authenticate, upload.single('photo'), async (req, res) => {
+  if (!req.file) throw new ApiError(400, 'photo is required');
+  if (!['.jpg', '.jpeg', '.png'].includes(path.extname(req.file.originalname).toLowerCase())) {
+    removeFile(req.file.filename);
+    throw new ApiError(400, 'The photo must be a JPG or PNG image');
+  }
+  const old = await db.query('SELECT photo_path FROM users WHERE id = $1', [req.user.id]);
+  const { rows } = await db.query(
+    'UPDATE users SET photo_path = $1, photo_updated_at = NOW() WHERE id = $2 RETURNING photo_updated_at',
+    [req.file.filename, req.user.id]);
+  removeFile(old.rows[0]?.photo_path);
+  res.json(rows[0]);
+});
+
+// DELETE /api/auth/me/photo
+router.delete('/me/photo', authenticate, async (req, res) => {
+  const old = await db.query('SELECT photo_path FROM users WHERE id = $1', [req.user.id]);
+  await db.query('UPDATE users SET photo_path = NULL, photo_updated_at = NULL WHERE id = $1', [req.user.id]);
+  removeFile(old.rows[0]?.photo_path);
+  res.json({ message: 'Photo removed' });
+});
+
+// GET /api/auth/photo/:userId — any signed-in user can see profile photos (drivers, managers, admins)
+router.get('/photo/:userId', authenticate, async (req, res) => {
+  const { rows } = await db.query('SELECT photo_path FROM users WHERE id = $1', [req.params.userId]);
+  if (!rows[0]?.photo_path) throw new ApiError(404, 'No photo');
+  res.sendFile(path.join(UPLOADS, path.basename(rows[0].photo_path)), { headers: { 'Cache-Control': 'private, max-age=86400' } });
 });
 
 module.exports = router;

@@ -9,6 +9,7 @@ import '../../theme.dart';
 import '../../utils/format.dart';
 import '../../widgets/job_widgets.dart';
 import '../../widgets/rating_widgets.dart';
+import '../../widgets/user_avatar.dart';
 import 'assign_driver_screen.dart';
 
 // One job as the manager sees it: map with the driver's last position, details,
@@ -284,16 +285,13 @@ class _ManagerJobDetailScreenState extends State<ManagerJobDetailScreen> {
       padding: const EdgeInsets.all(14),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 22,
-            backgroundColor: AppColors.blueSoft,
-            child: name == null
-                ? const Icon(Icons.person_outline, color: AppColors.blue)
-                : Text(
-                    name.substring(0, 1).toUpperCase(),
-                    style: const TextStyle(color: AppColors.blue, fontWeight: FontWeight.w700),
-                  ),
-          ),
+          name == null
+              ? const CircleAvatar(
+                  radius: 22,
+                  backgroundColor: AppColors.blueSoft,
+                  child: Icon(Icons.person_outline, color: AppColors.blue),
+                )
+              : UserAvatar(name: name, userId: job['driver_user_id'], photoVersion: job['driver_photo_updated_at']),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

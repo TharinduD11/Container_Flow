@@ -37,6 +37,7 @@ class Api {
         'POST' => await http.post(uri, headers: headers, body: jsonEncode(body ?? {})),
         'PATCH' => await http.patch(uri, headers: headers, body: jsonEncode(body ?? {})),
         'PUT' => await http.put(uri, headers: headers, body: jsonEncode(body ?? {})),
+        'DELETE' => await http.delete(uri, headers: headers),
         _ => await http.get(uri, headers: headers),
       };
     } catch (_) {
@@ -65,6 +66,24 @@ class Api {
 
   // Current user with driver verification status
   static Future<Map<String, dynamic>> me() => _send('GET', '/auth/me');
+
+  // ---------- Profile ----------
+  static Future<void> updateProfile({String? fullName, String? phone}) =>
+      _send('PATCH', '/auth/me', {'full_name': ?fullName, 'phone': ?phone});
+
+  static Future<void> changePassword(String current, String next) =>
+      _send('PATCH', '/auth/password', {'current_password': current, 'new_password': next});
+
+  static Future<void> removePhoto() => _send('DELETE', '/auth/me/photo');
+
+  // Profile photo address; the version (photo_updated_at) makes a new photo load instead of the cached one
+  static String photoUrl(int userId, String version) => '$baseUrl/auth/photo/$userId?v=${Uri.encodeComponent(version)}';
+
+  static Map<String, String> get authHeaders => {if (_token != null) 'Authorization': 'Bearer $_token'};
+
+  // JPG or PNG, max 5 MB
+  static Future<void> uploadPhoto(String filePath, String fileName) =>
+      _sendFile('PUT', '/auth/me/photo', 'photo', filePath, fileName);
 
   // ---------- Driver ----------
   // Profile with avg_rating and completed_trips
@@ -157,12 +176,22 @@ class Api {
   static Future<Map<String, dynamic>> myDocuments() => _send('GET', '/documents/mine');
 
   // Uploads a PDF, JPG or PNG (max 5 MB). expiryDate as YYYY-MM-DD for licences and passes.
-  static Future<void> uploadDocument(String type, String filePath, String fileName, {String? expiryDate}) async {
-    final request = http.MultipartRequest('POST', Uri.parse('$baseUrl/documents'))
-      ..fields['type'] = type
-      ..files.add(await http.MultipartFile.fromPath('file', filePath, filename: fileName));
-    if (expiryDate != null) request.fields['expiry_date'] = expiryDate;
-    if (_token != null) request.headers['Authorization'] = 'Bearer $_token';
+  static Future<void> uploadDocument(String type, String filePath, String fileName, {String? expiryDate}) =>
+      _sendFile('POST', '/documents', 'file', filePath, fileName, {'type': type, 'expiry_date': ?expiryDate});
+
+  // Multipart upload of one file with optional text fields
+  static Future<void> _sendFile(
+    String method,
+    String path,
+    String field,
+    String filePath,
+    String fileName, [
+    Map<String, String> fields = const {},
+  ]) async {
+    final request = http.MultipartRequest(method, Uri.parse('$baseUrl$path'))
+      ..fields.addAll(fields)
+      ..headers.addAll(authHeaders)
+      ..files.add(await http.MultipartFile.fromPath(field, filePath, filename: fileName));
 
     late http.Response res;
     try {

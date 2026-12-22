@@ -72,7 +72,7 @@ ContainerFlow/
 
 | Area | Endpoints | Roles |
 |---|---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PATCH /auth/password` | public / any |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `PATCH /auth/me` (name, phone), `PATCH /auth/password`, `PUT`/`DELETE /auth/me/photo`, `GET /auth/photo/:userId` | public / any |
 | Dashboard | `GET /dashboard/overview`, `/dashboard/reports`, `/dashboard/search?q=` | admin |
 | Companies | `GET /companies`, `GET /companies/:id`, `PATCH /companies/:id/status` | admin (list: all) |
 | Drivers | `GET /drivers`, `GET /drivers/:id`, `PATCH /drivers/:id/verification`, `PATCH /drivers/me/availability` | admin, manager, driver |
