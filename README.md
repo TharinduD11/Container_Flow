@@ -85,5 +85,11 @@ ContainerFlow/
 | Audit log | `GET /audit-log` | admin |
 | Driver ranking | `GET /recommendation-settings`, `POST /recommendation-settings/preview`, `PUT /recommendation-settings` | admin (manager can read) |
 
-Still to add with the mobile app: ratings, push (FCM),
-and the driver recommendation endpoint.
+## Phone notifications (mobile app)
+
+The mobile app shows new notifications as iOS banners with sound (`lib/services/phone_alerts.dart`,
+package `flutter_local_notifications`). While the app is open or was used recently it checks
+`GET /notifications` every 20 seconds and when it comes back to the front. Tapping a banner opens
+the right screen: drivers go to Jobs or Alerts, and managers go to Incidents (emergencies) or Jobs.
+These are local notifications, so no paid Apple developer account or Firebase project is needed.
+The limit: after iOS fully stops the app, new alerts are shown the next time it is opened.

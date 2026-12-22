@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../../services/api.dart';
+import '../../services/phone_alerts.dart';
 import '../../theme.dart';
 import '../login_screen.dart';
 import '../profile_screen.dart';
 import 'fleet_screen.dart';
 import 'home_screen.dart';
+import 'incidents_screen.dart';
 import 'jobs_screen.dart';
 import 'live_map_screen.dart';
 
@@ -25,6 +27,29 @@ class _ManagerShellState extends State<ManagerShell> {
   final _mapKey = GlobalKey<LiveMapScreenState>();
   final _fleetKey = GlobalKey<FleetScreenState>();
 
+  @override
+  void initState() {
+    super.initState();
+    PhoneAlerts.start(userId: widget.me['id'] as int, onTap: _openFromBanner); // phone banners for new notifications
+  }
+
+  @override
+  void dispose() {
+    PhoneAlerts.stop();
+    super.dispose();
+  }
+
+  // Tapping a banner: emergencies open Incidents, job updates open Jobs
+  void _openFromBanner(String type) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    if (type == 'emergency') {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => const IncidentsScreen()));
+    } else if (type == 'job') {
+      _select(1);
+    }
+  }
+
   void _select(int i) {
     setState(() {
       _tab = i;
@@ -36,6 +61,7 @@ class _ManagerShellState extends State<ManagerShell> {
   }
 
   Future<void> _signOut() async {
+    PhoneAlerts.stop();
     await Api.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);

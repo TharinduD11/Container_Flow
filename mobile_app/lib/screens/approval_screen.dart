@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../services/api.dart';
+import '../services/phone_alerts.dart';
 import '../theme.dart';
 import 'documents_screen.dart';
 import 'driver/driver_shell.dart';
@@ -20,6 +21,7 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
   int? _docsNeeded; // required documents not uploaded yet
   String? _error;
   bool _loading = true;
+  bool _alertsOn = false;
 
   @override
   void initState() {
@@ -42,6 +44,11 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
         );
         return;
       }
+      // Phone banner when the admin approves or asks for more information; tapping it re-checks
+      if (!_alertsOn) {
+        _alertsOn = true;
+        PhoneAlerts.start(userId: me['id'] as int, onTap: (_) => _load());
+      }
       final docs = await Api.myDocuments();
       final uploaded = List<Map<String, dynamic>>.from(docs['data']).map((d) => d['type']).toSet();
       final needed = List<Map<String, dynamic>>.from(docs['required'])
@@ -62,6 +69,7 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
   }
 
   Future<void> _signOut() async {
+    PhoneAlerts.stop();
     await Api.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);

@@ -1,8 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../services/api.dart';
+import '../../services/phone_alerts.dart';
 import '../../theme.dart';
 import '../login_screen.dart';
 import '../profile_screen.dart';
@@ -25,28 +24,31 @@ class _DriverShellState extends State<DriverShell> {
   final Set<int> _opened = {0}; // tabs are built the first time they are opened
   final _jobsKey = GlobalKey<DriverJobsScreenState>();
   final _alertsKey = GlobalKey<AlertsScreenState>();
-  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
-    _checkUnread();
-    _timer = Timer.periodic(const Duration(seconds: 60), (_) => _checkUnread());
+    // Phone banners for new notifications; also keeps the Alerts badge up to date
+    PhoneAlerts.start(
+      userId: widget.me['id'] as int,
+      onUnread: (n) {
+        if (mounted) setState(() => _unread = n);
+      },
+      onTap: _openFromBanner,
+    );
   }
 
   @override
   void dispose() {
-    _timer?.cancel();
+    PhoneAlerts.stop();
     super.dispose();
   }
 
-  Future<void> _checkUnread() async {
-    try {
-      final data = await Api.notifications();
-      if (mounted) setState(() => _unread = data['unread'] as int);
-    } on ApiException {
-      // keep the last count
-    }
+  // Tapping a banner: job news opens Jobs, everything else opens Alerts
+  void _openFromBanner(String type) {
+    if (!mounted) return;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    _select(type == 'job' ? 1 : 2);
   }
 
   void _select(int i) {
@@ -59,6 +61,7 @@ class _DriverShellState extends State<DriverShell> {
   }
 
   Future<void> _signOut() async {
+    PhoneAlerts.stop();
     await Api.logout();
     if (!mounted) return;
     Navigator.of(context).pushAndRemoveUntil(MaterialPageRoute(builder: (_) => const LoginScreen()), (_) => false);
