@@ -22,7 +22,11 @@ String friendlyTime(String? iso) {
 
 String greeting() {
   final h = DateTime.now().hour;
-  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+  return h < 12
+      ? 'Good morning'
+      : h < 17
+      ? 'Good afternoon'
+      : 'Good evening';
 }
 
 // Job status → label and colours (same names as the admin dashboard)
@@ -34,12 +38,28 @@ class StatusLook {
 }
 
 StatusLook jobStatus(String status) => switch (status) {
-      'assigned' => const StatusLook('New request', AppColors.blue, AppColors.blueSoft),
-      'accepted' => const StatusLook('Accepted', Color(0xFF1059C8), AppColors.blueSoft),
-      'on_the_way' => const StatusLook('On the way', Color(0xFF1059C8), AppColors.blueSoft),
-      'picked_up' => const StatusLook('Picked up', Color(0xFF1059C8), AppColors.blueSoft),
-      'delayed' => const StatusLook('Delayed', AppColors.amber, AppColors.amberSoft),
-      'delivered' || 'completed' => const StatusLook('Delivered', AppColors.green, AppColors.greenSoft),
-      'cancelled' => const StatusLook('Cancelled', AppColors.red, AppColors.redSoft),
-      _ => const StatusLook('Pending', AppColors.muted, Color(0xFFF1F5F9)),
-    };
+  'assigned' => const StatusLook('New request', AppColors.blue, AppColors.blueSoft),
+  'accepted' => const StatusLook('Accepted', Color(0xFF1059C8), AppColors.blueSoft),
+  'on_the_way' => const StatusLook('On the way', Color(0xFF1059C8), AppColors.blueSoft),
+  'picked_up' => const StatusLook('Picked up', Color(0xFF1059C8), AppColors.blueSoft),
+  'delayed' => const StatusLook('Delayed', AppColors.amber, AppColors.amberSoft),
+  'delivered' => const StatusLook('Delivered', AppColors.green, AppColors.greenSoft),
+  'completed' => const StatusLook('Completed', AppColors.green, AppColors.greenSoft),
+  'cancelled' => const StatusLook('Cancelled', AppColors.red, AppColors.redSoft),
+  _ => const StatusLook('Pending', AppColors.muted, Color(0xFFF1F5F9)),
+};
+
+// Incident type → title shown to the manager
+String incidentTitle(String? type) => switch (type) {
+  'accident' => 'Accident reported',
+  'breakdown' => 'Breakdown reported',
+  'delay' => 'Delay reported',
+  'load_issue' => 'Load issue reported',
+  _ => 'Issue reported',
+};
+
+String incidentStatus(String? status) => switch (status) {
+  'in_progress' => 'Being handled',
+  'resolved' => 'Resolved',
+  _ => 'Open',
+};

@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import '../../services/api.dart';
 import '../../theme.dart';
 import '../login_screen.dart';
-import 'alerts_screen.dart';
+import '../profile_screen.dart';
+import '../alerts_screen.dart';
 import 'home_screen.dart';
 import 'jobs_screen.dart';
 
@@ -69,7 +70,7 @@ class _DriverShellState extends State<DriverShell> {
       DriverHomeScreen(me: widget.me, onOpenAlerts: () => _select(2)),
       DriverJobsScreen(key: _jobsKey),
       AlertsScreen(key: _alertsKey, onRead: () => setState(() => _unread = 0)),
-      _Profile(me: widget.me, onSignOut: _signOut),
+      ProfileScreen(me: widget.me, onSignOut: _signOut),
     ];
 
     Widget alertsIcon(IconData icon) => Badge(
@@ -103,47 +104,4 @@ class _DriverShellState extends State<DriverShell> {
       ),
     );
   }
-}
-
-class _Profile extends StatelessWidget {
-  const _Profile({required this.me, required this.onSignOut});
-  final Map<String, dynamic> me;
-  final VoidCallback onSignOut;
-
-  @override
-  Widget build(BuildContext context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text('Profile', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 20),
-              Container(
-                padding: const EdgeInsets.all(18),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  border: Border.all(color: AppColors.borderLight),
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text(me['full_name'] ?? '', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 4),
-                  Text(me['email'] ?? '', style: const TextStyle(color: AppColors.muted)),
-                  if (me['phone'] != null) Text(me['phone'], style: const TextStyle(color: AppColors.muted)),
-                ]),
-              ),
-              const Spacer(),
-              OutlinedButton(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.red,
-                  side: const BorderSide(color: AppColors.red, width: 1.5),
-                ),
-                onPressed: onSignOut,
-                child: const Text('Sign out'),
-              ),
-            ],
-          ),
-        ),
-      );
 }

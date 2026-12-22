@@ -32,13 +32,13 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       final user = await Api.login(_email.text.trim(), _password.text);
       if (!mounted) return;
-      if (user['role'] == 'driver') {
+      if (user['role'] == 'driver' || user['role'] == 'manager') {
         Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => const ApprovalScreen()));
         return;
       }
       await Api.logout();
       if (!mounted) return;
-      showMessage(context, user['role'] == 'admin' ? 'Admins use the web dashboard' : 'The manager app is coming soon');
+      showMessage(context, 'Admins use the web dashboard');
     } on ApiException catch (e) {
       if (mounted) showMessage(context, e.message);
     }

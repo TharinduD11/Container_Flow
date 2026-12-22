@@ -29,10 +29,7 @@ class Api {
   }
 
   static Future<Map<String, dynamic>> _send(String method, String path, [Map<String, dynamic>? body]) async {
-    final headers = {
-      'Content-Type': 'application/json',
-      if (_token != null) 'Authorization': 'Bearer $_token',
-    };
+    final headers = {'Content-Type': 'application/json', if (_token != null) 'Authorization': 'Bearer $_token'};
     final uri = Uri.parse('$baseUrl$path');
     late http.Response res;
     try {
@@ -58,8 +55,9 @@ class Api {
     return data['user'];
   }
 
-  static Future<Map<String, dynamic>> registerDriver(Map<String, dynamic> details) async {
-    final data = await _send('POST', '/auth/register', {...details, 'role': 'driver'});
+  // role: driver or manager (a manager also registers the company)
+  static Future<Map<String, dynamic>> register(String role, Map<String, dynamic> details) async {
+    final data = await _send('POST', '/auth/register', {...details, 'role': role});
     await _saveToken(data['token']);
     return data['user'];
   }
@@ -92,6 +90,62 @@ class Api {
 
   // type: accident, breakdown, delay, load_issue, other
   static Future<void> reportIncident(Map<String, dynamic> details) => _send('POST', '/incidents', details);
+
+  // ---------- Manager ----------
+  // Approved drivers who are available now (own company + independent)
+  static Future<Map<String, dynamic>> availableDrivers() =>
+      _send('GET', '/drivers?status=approved&available=true&limit=50');
+
+  // Drivers ranked for a job by the recommendation service: data (score, strengths, concerns),
+  // not_eligible (who was left out and why), weights and required_licence
+  static Future<Map<String, dynamic>> recommendations(int jobId, int? truckId) =>
+      _send('GET', '/jobs/$jobId/recommendations${truckId == null ? '' : '?truck_id=$truckId'}');
+
+  static Future<Map<String, dynamic>> createJob(Map<String, dynamic> details) => _send('POST', '/jobs', details);
+
+  static Future<void> assignJob(int jobId, int driverId, int? truckId) =>
+      _send('PATCH', '/jobs/$jobId/assign', {'driver_id': driverId, 'truck_id': ?truckId});
+
+  // The company's trucks; status: available, on_trip, maintenance (empty = all)
+  static Future<List<Map<String, dynamic>>> trucks([String status = '']) async {
+    final data = await _send('GET', '/trucks?status=$status');
+    return List<Map<String, dynamic>>.from(data['data']);
+  }
+
+  // Approved drivers the manager can use: own company drivers and independent drivers
+  static Future<List<Map<String, dynamic>>> fleetDrivers() async {
+    final data = await _send('GET', '/drivers?status=approved&limit=100');
+    return List<Map<String, dynamic>>.from(data['data']);
+  }
+
+  // body: plate_number, model, container_capacity_ft (20/40/45), required_licence_class
+  static Future<void> addTruck(Map<String, dynamic> details) => _send('POST', '/trucks', details);
+
+  // Any of: model, container_capacity_ft, required_licence_class, status
+  static Future<void> updateTruck(int truckId, Map<String, dynamic> changes) =>
+      _send('PATCH', '/trucks/$truckId', changes);
+
+  // Active jobs with each driver's latest position (live map)
+  static Future<List<Map<String, dynamic>>> liveJobs() async {
+    final data = await _send('GET', '/jobs/live');
+    return List<Map<String, dynamic>>.from(data['data']);
+  }
+
+  // completed (after delivery) or cancelled
+  static Future<void> managerJobStatus(int jobId, String status) =>
+      _send('PATCH', '/jobs/$jobId/status', {'status': status});
+
+  // status: open (not resolved yet) or resolved
+  static Future<List<Map<String, dynamic>>> incidents(String status) async {
+    final data = await _send('GET', '/incidents?status=$status&limit=50');
+    return List<Map<String, dynamic>>.from(data['data']);
+  }
+
+  static Future<List<Map<String, dynamic>>> openIncidents() => incidents('open');
+
+  // open, in_progress or resolved
+  static Future<void> setIncidentStatus(int incidentId, String status) =>
+      _send('PATCH', '/incidents/$incidentId/status', {'status': status});
 
   // ---------- Notifications ----------
   static Future<Map<String, dynamic>> notifications() => _send('GET', '/notifications');

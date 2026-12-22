@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 import 'driver_register_screen.dart';
+import 'manager/manager_register_screen.dart';
 
 enum _Role { manager, driver }
 
@@ -16,11 +17,9 @@ class _RoleScreenState extends State<RoleScreen> {
   _Role _role = _Role.driver;
 
   void _continue() {
-    if (_role == _Role.manager) {
-      showMessage(context, 'Manager sign-up is coming soon');
-      return;
-    }
-    Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DriverRegisterScreen()));
+    Navigator.of(context).push(MaterialPageRoute(
+      builder: (_) => _role == _Role.manager ? const ManagerRegisterScreen() : const DriverRegisterScreen(),
+    ));
   }
 
   @override

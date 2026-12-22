@@ -14,7 +14,7 @@ const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 
   try {
     await c.query('BEGIN');
-    await c.query(`TRUNCATE audit_log, notifications, incidents, ratings, locations, job_events, documents,
+    await c.query(`TRUNCATE recommendation_settings, audit_log, notifications, incidents, ratings, locations, job_events, documents,
                    jobs, trucks, drivers, users, companies RESTART IDENTITY CASCADE`);
 
     const hash = await bcrypt.hash(ADMIN_PASSWORD, 10);

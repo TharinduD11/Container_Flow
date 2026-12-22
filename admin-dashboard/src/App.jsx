@@ -13,6 +13,7 @@ import Incidents from './pages/Incidents';
 import Reports from './pages/Reports';
 import AuditLog from './pages/AuditLog';
 import Settings from './pages/Settings';
+import DriverRanking from './pages/DriverRanking';
 
 export default function App() {
   const { user, loading } = useAuth();
@@ -38,6 +39,7 @@ export default function App() {
         <Route path="/incidents" element={<Incidents />} />
         <Route path="/reports" element={<Reports />} />
         <Route path="/audit-log" element={<AuditLog />} />
+        <Route path="/driver-ranking" element={<DriverRanking />} />
         <Route path="/settings" element={<Settings />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

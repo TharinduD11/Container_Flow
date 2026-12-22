@@ -1,7 +1,7 @@
 // Left navigation with live counters
 import { NavLink } from 'react-router-dom';
 import {
-  Building2, ClipboardList, FileBarChart, LayoutDashboard, ScrollText, Settings, ShieldAlert, Truck, UserCheck, Users,
+  Building2, ClipboardList, FileBarChart, LayoutDashboard, Scale, ScrollText, Settings, ShieldAlert, Truck, UserCheck, Users,
 } from 'lucide-react';
 
 const SECTIONS = [
@@ -22,6 +22,7 @@ const SECTIONS = [
     ['/audit-log', 'Audit log', ScrollText],
   ]],
   ['System', [
+    ['/driver-ranking', 'Driver ranking', Scale],
     ['/settings', 'Settings', Settings],
   ]],
 ];

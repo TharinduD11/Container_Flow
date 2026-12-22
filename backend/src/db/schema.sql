@@ -204,6 +204,16 @@ CREATE TABLE IF NOT EXISTS audit_log (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- ---------- Recommendation settings (one row: the admin's AHP comparisons) ----------
+CREATE TABLE IF NOT EXISTS recommendation_settings (
+  id                SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  comparisons       JSONB NOT NULL,          -- {"distance:rating": 2, ...} Saaty 1–9 scale
+  weights           JSONB NOT NULL,          -- {"distance": 0.33, ...} calculated by AHP
+  consistency_ratio NUMERIC(6,4) NOT NULL,
+  updated_by        INT REFERENCES users(id) ON DELETE SET NULL,
+  updated_at        TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- ---------- Indexes ----------
 CREATE INDEX IF NOT EXISTS idx_users_role            ON users(role);
 CREATE INDEX IF NOT EXISTS idx_drivers_status        ON drivers(verification_status);

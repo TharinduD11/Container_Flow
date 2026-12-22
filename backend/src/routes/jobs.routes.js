@@ -3,12 +3,14 @@ const router = require('express').Router();
 const db = require('../config/db');
 const { authenticate, authorize } = require('../middleware/auth');
 const { ApiError, audit, notify, paging } = require('../utils/helpers');
+const { recommendDrivers } = require('../services/recommendation');
 
 router.use(authenticate);
 
 const JOB_SELECT = `
   SELECT j.*, c.name AS company_name, m.full_name AS manager_name,
-         du.full_name AS driver_name, t.plate_number AS truck_plate
+         du.full_name AS driver_name, du.phone AS driver_phone, d.user_id AS driver_user_id,
+         t.plate_number AS truck_plate
     FROM jobs j
     JOIN companies c ON c.id = j.company_id
     JOIN users m ON m.id = j.manager_id
@@ -105,6 +107,14 @@ router.get('/:id', async (req, res) => {
   const body = { ...job, events: events.rows, incidents: incidents.rows };
   if (showLocation) body.last_location = location.rows[0] || null;
   res.json(body);
+});
+
+// GET /api/jobs/:id/recommendations?truck_id= (manager)
+// Drivers ranked for this job, with a 0–100 score and the reasons; also who was left out and why.
+router.get('/:id/recommendations', authorize('manager'), async (req, res) => {
+  const job = await loadJob(req.params.id, req.user);
+  const truckId = Number(req.query.truck_id) || job.truck_id || null;
+  res.json(await recommendDrivers(job, req.user, truckId));
 });
 
 // POST /api/jobs/:id/location (driver)  body: { latitude, longitude, speed_kmh? }
@@ -237,6 +247,8 @@ router.patch('/:id/status', authorize('driver', 'manager', 'admin'), async (req,
   await addEvent(job.id, status === 'declined' ? 'pending' : status, note || (status === 'declined' ? 'Driver declined' : null), req.user.id);
   if (req.user.role === 'driver') {
     await notify(job.manager_id, `Job ${job.job_code} update`, `Status changed to ${status.replace('_', ' ')}`, 'job');
+  } else if (status === 'cancelled' && job.driver_user_id) {
+    await notify(job.driver_user_id, `Job ${job.job_code} cancelled`, 'The manager cancelled this job', 'job');
   }
   await audit(req.user.id, `Job ${status.replace('_', ' ')}`, 'job', job.id, job.job_code);
   res.json(rows[0]);

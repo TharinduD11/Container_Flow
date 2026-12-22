@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../services/api.dart';
 import '../theme.dart';
 import 'driver/driver_shell.dart';
+import 'manager/manager_shell.dart';
 import 'login_screen.dart';
 
-// Shows the driver's verification status until an admin approves the account
+// Shows the approval status until an admin approves the driver (or the manager's company)
 class ApprovalScreen extends StatefulWidget {
   const ApprovalScreen({super.key});
 
@@ -29,8 +30,12 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
     try {
       final me = await Api.me();
       // Approved drivers go straight to the driver app
-      if (me['verification_status'] == 'approved' && mounted) {
-        Navigator.of(context).pushReplacement(MaterialPageRoute(builder: (_) => DriverShell(me: me)));
+      final isManager = me['role'] == 'manager';
+      final approved = (isManager ? me['company_status'] : me['verification_status']) == 'approved';
+      if (approved && mounted) {
+        Navigator.of(context).pushReplacement(MaterialPageRoute(
+          builder: (_) => isManager ? ManagerShell(me: me) : DriverShell(me: me),
+        ));
         return;
       }
       if (mounted) {
@@ -75,8 +80,9 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
   }
 
   Widget _content(Map<String, dynamic> me) {
-    final status = (me['verification_status'] ?? 'pending') as String;
-    final note = me['verification_note'] as String?;
+    final isManager = me['role'] == 'manager';
+    final status = ((isManager ? me['company_status'] : me['verification_status']) ?? 'pending') as String;
+    final note = (isManager ? me['company_note'] : me['verification_note']) as String?;
     final look = _looks[status] ?? _looks['pending']!;
 
     return LayoutBuilder(
@@ -103,7 +109,7 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w700, color: AppColors.text)),
                   const SizedBox(height: 10),
-                  Text(look.text,
+                  Text(status == 'approved' && isManager ? 'Your company is verified. You can start creating jobs.' : look.text,
                       textAlign: TextAlign.center,
                       style: const TextStyle(fontSize: 15, height: 1.55, color: AppColors.muted)),
                   if (note != null && (status == 'info_requested' || status == 'rejected')) ...[
@@ -116,7 +122,7 @@ class _ApprovalScreenState extends State<ApprovalScreen> {
                     ),
                   ],
                   const SizedBox(height: 32),
-                  _Steps(status: status),
+                  _Steps(status: status, isManager: isManager),
                   const Spacer(),
                   const SizedBox(height: 24),
                   OutlinedButton(
@@ -163,8 +169,9 @@ const _looks = {
 
 // Progress list: account created → details sent → admin review → ready to work
 class _Steps extends StatelessWidget {
-  const _Steps({required this.status});
+  const _Steps({required this.status, required this.isManager});
   final String status;
+  final bool isManager;
 
   @override
   Widget build(BuildContext context) {
@@ -187,7 +194,11 @@ class _Steps extends StatelessWidget {
       child: Column(
         children: [
           const _Step(state: _StepState.done, title: 'Account created', text: 'Your details were saved'),
-          const _Step(state: _StepState.done, title: 'Details sent', text: 'Licence and NIC details'),
+          _Step(
+            state: _StepState.done,
+            title: 'Details sent',
+            text: isManager ? 'Company registration details' : 'Licence and NIC details',
+          ),
           _Step(
             state: approved ? _StepState.done : _StepState.current,
             title: 'Admin review',
@@ -197,7 +208,9 @@ class _Steps extends StatelessWidget {
           _Step(
             state: approved ? _StepState.done : _StepState.todo,
             title: 'Ready to work',
-            text: approved ? 'You can accept jobs' : 'You can accept jobs after approval',
+            text: isManager
+                ? (approved ? 'You can create jobs' : 'You can create jobs after approval')
+                : (approved ? 'You can accept jobs' : 'You can accept jobs after approval'),
             last: true,
           ),
         ],

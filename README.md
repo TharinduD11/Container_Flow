@@ -39,7 +39,7 @@ npm run dev         # http://localhost:3000 (calls /api through the Vite proxy t
 Log in with the admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD` in `backend/.env`).
 
 **Pages:** Overview (stats, 7-day trend, jobs by status), Companies, Driver verification,
-Users (add admins, enable/disable), Transport jobs (progress timeline), Incidents, Reports (charts + CSV export), Audit log (CSV export), Settings (change password).
+Users (add admins, enable/disable), Transport jobs (progress timeline), Incidents, Reports (charts + CSV export), Audit log (CSV export), Driver ranking (AHP weights for the driver recommendation), Settings (change password).
 
 ## Project structure
 
@@ -77,12 +77,13 @@ ContainerFlow/
 | Companies | `GET /companies`, `GET /companies/:id`, `PATCH /companies/:id/status` | admin (list: all) |
 | Drivers | `GET /drivers`, `GET /drivers/:id`, `PATCH /drivers/:id/verification`, `PATCH /drivers/me/availability` | admin, manager, driver |
 | Users | `GET /users`, `POST /users` (admins), `PATCH /users/:id/active` | admin |
-| Jobs | `GET /jobs`, `GET /jobs/live` (manager), `GET /jobs/:id`, `POST /jobs/:id/location` (driver), `POST /jobs`, `PATCH /jobs/:id/assign`, `PATCH /jobs/:id/status` | by role |
+| Jobs | `GET /jobs`, `GET /jobs/live` (manager), `GET /jobs/:id`, `GET /jobs/:id/recommendations` (manager, ranked drivers), `POST /jobs/:id/location` (driver), `POST /jobs`, `PATCH /jobs/:id/assign`, `PATCH /jobs/:id/status` | by role |
 | Notifications | `GET /notifications`, `PATCH /notifications/read` | any |
 | Trucks | `GET /trucks`, `POST /trucks`, `PATCH /trucks/:id` | admin, manager |
 | Documents | `POST /documents` (multipart), `GET /documents/:id/file`, `PATCH /documents/:id/status` | by role |
 | Incidents | `GET /incidents`, `POST /incidents`, `PATCH /incidents/:id/status` | by role |
 | Audit log | `GET /audit-log` | admin |
+| Driver ranking | `GET /recommendation-settings`, `POST /recommendation-settings/preview`, `PUT /recommendation-settings` | admin (manager can read) |
 
 Still to add with the mobile app: ratings, push (FCM),
 and the driver recommendation endpoint.

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../services/api.dart';
-import '../../theme.dart';
-import '../../utils/format.dart';
+import '../services/api.dart';
+import '../theme.dart';
+import '../utils/format.dart';
 
-// Alerts tab: notifications from the backend (new jobs, verification, emergencies)
+// Alerts (drivers and managers): notifications from the backend (new jobs, verification, emergencies)
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key, required this.onRead});
   final VoidCallback onRead;

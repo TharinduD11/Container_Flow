@@ -20,6 +20,7 @@ app.use('/api/documents', require('./routes/documents.routes'));
 app.use('/api/incidents', require('./routes/incidents.routes'));
 app.use('/api/notifications', require('./routes/notifications.routes'));
 app.use('/api/audit-log', require('./routes/audit.routes'));
+app.use('/api/recommendation-settings', require('./routes/recommendation.routes'));
 
 // 404 for unknown API routes
 app.use((req, res) => res.status(404).json({ error: 'Route not found' }));
